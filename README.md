@@ -4,7 +4,7 @@ A performance-optimized vanilla JavaScript dashboard designed to track salary, l
 
 ## Live Demo
 
-[**View the Live Site Here**](https://expensetracker.netlify.app/)
+[**View the Live Site Here**](https://expense-tracker-hub.netlify.app/)
 
 ## Preview
 
