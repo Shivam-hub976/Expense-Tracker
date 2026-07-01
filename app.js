@@ -35,15 +35,20 @@ function saveState() {
 }
 
 function loadState() {
-  const savedData = localStorage.getItem('cashflow_sprint2_inr_state');
-  if (savedData) {
-    try {
-      const parsed = JSON.parse(savedData);
-      state.salary = parsed.salary || 0;
-      state.expenses = parsed.expenses || [];
-    } catch (e) {
-      console.error("Failed to parse local storage data.");
-    }
+  try {
+    const savedData = localStorage.getItem('cashflow_sprint2_inr_state');
+    if (!savedData) return;
+    
+    const parsed = JSON.parse(savedData);
+    
+    // Robust Fallbacks: Explicit type checking prevents silent NaN propagation
+    state.salary = typeof parsed.salary === 'number' ? parsed.salary : 0;
+    state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+  } catch (e) {
+    // Failsafe: Reset to clean state if data is corrupted
+    console.warn("Corrupted save data detected. Resetting to defaults.", e);
+    state.salary = 0;
+    state.expenses = [];
   }
 }
 
@@ -163,11 +168,13 @@ els.salaryForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const val = parseFloat(els.salaryInput.value);
   
-  if (isNaN(val) || val < 0) return showError("Salary must be a valid positive number.");
+  if (isNaN(val) || val < 0) {
+    return showError("Salary must be a valid positive number.");
+  }
   
   // Convert back to base currency for secure local storage
   state.salary = val / state.exchangeRate;
-  els.salaryInput.value = '';
+  els.salaryForm.reset();
   
   saveState();
   renderUI();
@@ -175,17 +182,21 @@ els.salaryForm.addEventListener('submit', (e) => {
 
 els.expenseForm.addEventListener('submit', (e) => {
   e.preventDefault();
+  
   const name = els.expenseName.value.trim();
   const amount = parseFloat(els.expenseAmount.value);
 
-  if (!name || isNaN(amount) || amount <= 0) return showError("Provide a valid expense name and amount.");
+  // Tightened Guard Clause
+  if (!name || isNaN(amount) || amount <= 0) {
+    return showError("Provide a valid expense name and amount.");
+  }
 
   // Convert back to base currency for secure local storage
   const baseAmount = amount / state.exchangeRate;
   state.expenses.push({ id: Date.now(), name, amount: baseAmount });
   
-  els.expenseName.value = '';
-  els.expenseAmount.value = '';
+  els.expenseForm.reset();
+  els.expenseName.focus(); // Returns focus for faster consecutive entry
   
   saveState();
   renderUI();
